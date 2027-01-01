@@ -2,6 +2,11 @@ name: Build Windows binaries
 
 on:
   workflow_dispatch:
+    inputs:
+      desktop_only:
+        description: Run a development build and desktop checks only
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -14,7 +19,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Build the desktop for a quick check
+        if: inputs.desktop_only
+        shell: pwsh
+        run: |
+          cargo build --locked --bin biliskiff-gui
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
       - name: Build with the native MSVC runtime
+        if: ${{ !inputs.desktop_only }}
         shell: pwsh
         run: |
           rustup show
@@ -28,6 +40,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'MCP smoke test failed' }
           Get-FileHash "$root\biliskiff.exe","$root\biliskiff-gui.exe" | Format-List Hash,Path
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !inputs.desktop_only }}
         with:
           name: windows-msvc
           retention-days: 1
@@ -37,7 +50,9 @@ jobs:
             target/x86_64-pc-windows-msvc/release/biliskiff-gui.exe
       - name: Verify desktop startup and WebView2
         shell: pwsh
+        env:
+          OUTPUT: ${{ inputs.desktop_only && 'target\debug' || 'target\x86_64-pc-windows-msvc\release' }}
         run: |
-          $root = (Resolve-Path 'target\x86_64-pc-windows-msvc\release').Path
+          $root = (Resolve-Path $env:OUTPUT).Path
           Copy-Item (Join-Path $root 'biliskiff-gui.exe') (Join-Path $root 'BiliSkiff-Desktop.exe')
           ./tests/windows-gui.ps1 -AppDirectory $root -AppName 'BiliSkiff-Desktop.exe'

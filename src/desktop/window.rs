@@ -9,6 +9,8 @@ use tao::{
     window::{Window, WindowBuilder},
 };
 use url::Url;
+#[cfg(windows)]
+use wry::WebViewBuilderExtWindows;
 use wry::{NewWindowResponse, WebContext, WebView, WebViewBuilder};
 use zeroize::Zeroize;
 
@@ -43,6 +45,32 @@ fn login_navigation(raw: &str) -> bool {
         )
 }
 
+// Wry maps this protocol to a virtual HTTPS origin in WebView2. Only the
+// embedded document is served. No listener, files, or external navigation.
+#[cfg(any(windows, test))]
+const UI_URL: &str = "biliskiff://localhost/";
+#[cfg(any(windows, test))]
+const UI_ORIGIN: &str = "https://biliskiff.localhost/";
+
+#[cfg(any(windows, test))]
+fn embedded_page(
+    request: wry::http::Request<Vec<u8>>,
+) -> wry::http::Response<std::borrow::Cow<'static, [u8]>> {
+    use wry::http::{Method, Response, header};
+    if request.method() != Method::GET || request.uri() != UI_URL {
+        return Response::builder()
+            .status(404)
+            .body(Vec::new().into())
+            .unwrap();
+    }
+    Response::builder()
+        .header(header::CONTENT_TYPE, "text/html; charset=utf-8")
+        .header(header::CACHE_CONTROL, "no-store")
+        .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
+        .body(html().into_bytes().into())
+        .unwrap()
+}
+
 impl Panel {
     pub fn local(
         target: &EventLoopWindowTarget<EventMessage>,
@@ -64,14 +92,27 @@ impl Panel {
             .prefix("biliskiff-view-")
             .tempdir()?;
         let mut context = WebContext::new(Some(temp.path().to_owned()));
-        let view = WebViewBuilder::new_with_web_context(&mut context)
+        let builder = WebViewBuilder::new_with_web_context(&mut context);
+        #[cfg(windows)]
+        let builder = builder
+            .with_https_scheme(true)
+            .with_custom_protocol("biliskiff".into(), |_, request| embedded_page(request))
+            .with_url(UI_URL)
+            .with_navigation_handler(|url| url == UI_ORIGIN);
+        #[cfg(not(windows))]
+        let builder = builder
             .with_html(html())
+            .with_navigation_handler(|u| u == "about:blank" || u.is_empty());
+        let view = builder
             .with_incognito(true)
             .with_devtools(false)
-            .with_navigation_handler(|u| u == "about:blank" || u.is_empty())
             .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
             .with_download_started_handler(|_, _| false)
             .with_ipc_handler(move |request| {
+                #[cfg(windows)]
+                if request.uri() != UI_ORIGIN {
+                    return;
+                }
                 let mut body = request.into_body();
                 if body.len() <= 512 * 1024 {
                     if let Ok(input) = serde_json::from_str::<Input>(&body) {
@@ -194,6 +235,26 @@ mod tests {
             assert!(!login_navigation(u))
         }
     }
+    #[test]
+    fn windows_webview_only_serves_the_bundled_document() {
+        use wry::http::Request;
+        let response = |uri: &str| embedded_page(Request::get(uri).body(vec![]).unwrap());
+        let page = response(UI_URL);
+        assert_eq!(page.status(), 200);
+        assert_eq!(page.body().as_ref(), html().as_bytes());
+        assert_eq!(page.headers()["cache-control"], "no-store");
+        for invalid in [
+            "biliskiff://localhost/other.html",
+            "biliskiff://localhost/?url=elsewhere",
+            "biliskiff://localhost.invalid/",
+            UI_ORIGIN,
+        ] {
+            assert_eq!(response(invalid).status(), 404);
+        }
+        let post = Request::post(UI_URL).body(vec![]).unwrap();
+        assert_eq!(embedded_page(post).status(), 404);
+    }
+
     #[test]
     fn script_is_hashed() {
         let html = html();
