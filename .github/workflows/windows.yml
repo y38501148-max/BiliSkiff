@@ -18,6 +18,7 @@ jobs:
         shell: pwsh
         run: |
           rustup show
+          python -c "from pathlib import Path; assert b'\r' not in Path('ui/app.js').read_bytes()"
           python -X utf8 packaging/compile.py x86_64-pc-windows-msvc
           if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
           $root = 'target\x86_64-pc-windows-msvc\release'

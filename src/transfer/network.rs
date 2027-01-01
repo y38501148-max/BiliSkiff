@@ -39,6 +39,31 @@ fn trusted(url: &Url) -> bool {
             || (host.ends_with(".mcdn.bilivideo.cn") && url.port() == Some(4483)))
 }
 
+/// An official Bilibili edge can redirect the same media object to its
+/// storage provider. Never accept such a URL as an initial user-supplied source.
+fn allowed_hop(previous: &[Url], next: &Url) -> bool {
+    if previous.len() > 4 {
+        return false;
+    }
+    if trusted(next) {
+        return true;
+    }
+    previous.last().is_some_and(|from| {
+        trusted(from)
+            && from
+                .domain()
+                .is_some_and(|h| h.starts_with("upos-") && h.ends_with(".bilivideo.com"))
+            && next.scheme() == "https"
+            && next.username().is_empty()
+            && next.password().is_none()
+            && next.port().is_none()
+            && next.path() == from.path()
+            && next
+                .domain()
+                .is_some_and(|h| h.ends_with(".huatongcloud.com"))
+    })
+}
+
 #[derive(Clone)]
 pub(super) struct Network {
     pub options: Options,
@@ -88,7 +113,7 @@ impl Network {
             .https_only(true)
             .referer(false)
             .redirect(Policy::custom(|attempt| {
-                if attempt.previous().len() <= 4 && trusted(attempt.url()) {
+                if allowed_hop(attempt.previous(), attempt.url()) {
                     attempt.follow()
                 } else {
                     attempt.stop()
@@ -323,7 +348,12 @@ impl Network {
             .open(&track.path)
             .context("无法打开临时文件")?;
         let mut last = anyhow!("没有可用的下载地址");
-        for (attempt, url) in urls.iter().cycle().take(urls.len().max(3)).enumerate() {
+        for (attempt, url) in urls
+            .iter()
+            .cycle()
+            .take((urls.len() + 1).max(3))
+            .enumerate()
+        {
             if attempt > 0 {
                 task.pause(Duration::from_millis(250))?;
             }
@@ -472,6 +502,28 @@ fn validate_range(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn storage_redirect_requires_matching_https_object_and_trusted_origin() {
+        let original = Url::parse("https://upos-sz-mirrorhw.bilivideo.com/v/a.m4s?x=1").unwrap();
+        let edge = Url::parse("https://example.sd15.huatongcloud.com/v/a.m4s?x=2").unwrap();
+        assert!(!trusted(&edge));
+        assert!(!allowed_hop(&[], &edge));
+        assert!(allowed_hop(std::slice::from_ref(&original), &edge));
+        for u in [
+            "http://example.sd15.huatongcloud.com/v/a.m4s",
+            "https://example.sd15.huatongcloud.com/v/b.m4s",
+            "https://example.sd15.huatongcloud.com:8443/v/a.m4s",
+            "https://example.sd15.huatongcloud.com.invalid.net/v/a.m4s",
+            "https://name@example.sd15.huatongcloud.com/v/a.m4s",
+        ] {
+            assert!(!allowed_hop(
+                std::slice::from_ref(&original),
+                &Url::parse(u).unwrap()
+            ));
+        }
+        assert!(!allowed_hop(&vec![original; 5], &edge));
+    }
 
     #[test]
     fn cdn_policy_applies_to_every_hop() {

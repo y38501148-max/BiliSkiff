@@ -18,6 +18,13 @@ fn public_metadata() -> Result<()> {
     assert_eq!(v.catalog.entries[1].cid, 541222423);
     assert!(!v.formats.is_empty(), "{:?}", v.notice);
     assert!(!v.needs_login);
+    let collection = download::inspect("BV18f4y1k7D4", Some(2), false, None)?;
+    assert!(collection.catalog.collection);
+    assert_eq!(collection.catalog.selected, 2);
+    assert_ne!(
+        collection.catalog.entries[0].bvid,
+        collection.catalog.entries[1].bvid
+    );
     let s = download::inspect(
         "https://www.bilibili.com/bangumi/play/ep262001",
         None,

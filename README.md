@@ -128,7 +128,7 @@ codex mcp add biliskiff -- (Resolve-Path .\biliskiff-cli.exe).Path mcp
 
 **需要登录的视频**　Agent 调用 `request_login` 后，你在本地窗口扫码、网页登录或输入 `SESSDATA`。Agent 通过 `login_status` 确认 `signed_in` 后即可下载。任务已经进入 `needs_login` 时，调用 `control_download` 并传入对应的 `job_id` 和 `"action":"retry"`。`logout` 清除此 MCP 进程的授权。
 
-**复用登录**　先在桌面应用勾选“记住登录”，或运行 `biliskiff login`。将 MCP 的启动参数改为 `["mcp", "--use-saved"]`。仅对可信客户端开启，该客户端可使用账号权限访问收藏。登录值不会作为 MCP 工具参数或结果返回。
+**复用登录**　先在桌面应用勾选“记住登录”，或运行 `biliskiff login`。将 MCP 的启动参数改为 `["mcp", "--use-saved"]`。启动后，等 `login_status` 返回 `pending: false` 和 `signed_in: true` 再下载。仅对可信客户端开启，该客户端可使用账号权限访问收藏。登录值不会作为 MCP 工具参数或结果返回。
 
 启动参数还支持 `--ipv6-only`、`--auth disabled` 和 `--auth terminal`。终端登录要求独立的交互终端。`--auth disabled` 关闭交互登录，若需全程访客模式，请同时省略 `--use-saved`。
 

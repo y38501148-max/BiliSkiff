@@ -50,7 +50,7 @@ def third_party(triple, out, cache):
         label = "{} {} ({})".format(package["name"], package["version"], package["license"])
         notices.setdefault(body, []).append(label)
         if package["name"] == "webview2-com-sys":
-            loader = (source / "x64/WebView2Loader.dll").read_bytes()
+            loader = (source / "x64/WebView2LoaderStatic.lib").read_bytes()
     target = out / "licenses"
     with (target / "Rust-dependencies.txt").open("w", encoding="utf-8") as f:
         for body, names in notices.items():
@@ -62,9 +62,8 @@ def third_party(triple, out, cache):
         if hashlib.sha256(sdk.read_bytes()).hexdigest() != SDK_SUM:
             raise ValueError("WebView2 package checksum mismatch")
         with zipfile.ZipFile(sdk) as f:
-            if loader != f.read("runtimes/win-x64/native/WebView2Loader.dll"):
+            if loader != f.read("build/native/x64/WebView2LoaderStatic.lib"):
                 raise ValueError("WebView2 loader does not match the SDK")
-            (out / "WebView2Loader.dll").write_bytes(loader)
             for filename in ["LICENSE.txt", "NOTICE.txt"]:
                 (target / ("WebView2-" + filename)).write_bytes(f.read(filename))
 

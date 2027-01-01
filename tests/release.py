@@ -28,7 +28,7 @@ def verify(root, tmp):
     assert (root / "licenses/Rust-dependencies.txt").stat().st_size > 50000
     if windows:
         assert (tools / "BiliSkiff.exe").is_file()
-        assert (tools / "WebView2Loader.dll").is_file()
+        assert (root / "licenses/WebView2-LICENSE.txt").is_file()
     os.environ["BILISKIFF_CONFIG_DIR"] = str(tmp / "settings")
     assert "1.0.0" in run(binary, "--version")
     assert "FFprobe" in run(binary, "doctor")

@@ -63,65 +63,87 @@ fn check(cancel: &AtomicBool) -> Result<()> {
     }
 }
 
-pub fn save(
-    api: &Api,
-    session: Option<&Session>,
-    details: &Details<'_>,
-    options: &Extras,
-    destination: &Path,
-    cancel: &AtomicBool,
-) -> Report {
-    let mut report = Report::default();
-    let mut add = |label: &str, result: Result<Sidecar>| match result
-        .and_then(|(ext, data)| publish(destination, &ext, &data, cancel))
-    {
-        Ok(path) => report.paths.push(path),
-        Err(EXISTING) => {}
-        Err(msg) => report.warnings.push(format!("{label}保存失败，{msg}")),
-    };
-    if options.nfo {
-        add(
-            "NFO",
-            check(cancel).map(|()| ("nfo".into(), nfo(details).into_bytes())),
-        );
+/// Reuse the same cover across adjacent parts of a multi-page upload.
+#[derive(Default)]
+pub(crate) struct Batch {
+    cover: Option<(String, Sidecar)>,
+}
+
+impl Batch {
+    pub(crate) fn save(
+        &mut self,
+        api: &Api,
+        session: Option<&Session>,
+        details: &Details<'_>,
+        options: &Extras,
+        destination: &Path,
+        cancel: &AtomicBool,
+    ) -> Report {
+        let mut report = Report::default();
+        let mut add = |label: &str, result: Result<Sidecar>| match result
+            .and_then(|(ext, data)| publish(destination, &ext, &data, cancel))
+        {
+            Ok(path) => report.paths.push(path),
+            Err(EXISTING) => {}
+            Err(msg) => report.warnings.push(format!("{label}保存失败，{msg}")),
+        };
+        if options.nfo {
+            add(
+                "NFO",
+                check(cancel).map(|()| ("nfo".into(), nfo(details).into_bytes())),
+            );
+        }
+        if !options.cover && !options.danmaku && options.subtitle.is_none()
+            || check(cancel).is_err()
+        {
+            return report;
+        }
+        let Ok(client) = crate::network::client_builder(api.ipv6_only)
+            .user_agent(crate::USER_AGENT)
+            .https_only(true)
+            .redirect(Policy::none())
+            .connect_timeout(Duration::from_secs(6))
+            .timeout(Duration::from_secs(15))
+            .build()
+        else {
+            report.warnings.push("无法初始化附加文件网络连接".into());
+            return report;
+        };
+        let download = Download { client, cancel };
+        if options.cover
+            && !["jpg", "png", "webp"].iter().any(|ext| {
+                std::fs::symlink_metadata(destination.with_extension(ext))
+                    .is_ok_and(|m| m.is_file() && m.len() > 0)
+            })
+        {
+            let cover = match &self.cover {
+                Some((source, file)) if source == details.cover_url => Ok(file.clone()),
+                _ => download.cover(details.cover_url).inspect(|file| {
+                    self.cover = Some((details.cover_url.to_owned(), file.clone()));
+                }),
+            };
+            add("封面", cover);
+        }
+        if options.danmaku && check(cancel).is_ok() {
+            add("弹幕", download.danmaku(details.cid));
+        }
+        if let Some(format) = &options.subtitle
+            && check(cancel).is_ok()
+        {
+            add(
+                "字幕",
+                subtitle::fetch(
+                    &download,
+                    api,
+                    session,
+                    details,
+                    format,
+                    options.language.as_deref(),
+                ),
+            );
+        }
+        report
     }
-    if !options.cover && !options.danmaku && options.subtitle.is_none() || check(cancel).is_err() {
-        return report;
-    }
-    let Ok(client) = crate::network::client_builder(api.ipv6_only)
-        .user_agent(crate::USER_AGENT)
-        .https_only(true)
-        .redirect(Policy::none())
-        .connect_timeout(Duration::from_secs(6))
-        .timeout(Duration::from_secs(15))
-        .build()
-    else {
-        report.warnings.push("无法初始化附加文件网络连接".into());
-        return report;
-    };
-    let download = Download { client, cancel };
-    if options.cover {
-        add("封面", download.cover(details.cover_url));
-    }
-    if options.danmaku && check(cancel).is_ok() {
-        add("弹幕", download.danmaku(details.cid));
-    }
-    if let Some(format) = &options.subtitle
-        && check(cancel).is_ok()
-    {
-        add(
-            "字幕",
-            subtitle::fetch(
-                &download,
-                api,
-                session,
-                details,
-                format,
-                options.language.as_deref(),
-            ),
-        );
-    }
-    report
 }
 
 fn publish(media: &Path, extension: &str, bytes: &[u8], cancel: &AtomicBool) -> Result<PathBuf> {

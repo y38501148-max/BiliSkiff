@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 $env:BILISKIFF_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'BiliSkiff-gui-test'
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--force-renderer-accessibility'
 $exe = Join-Path $AppDirectory $AppName
 $process = Start-Process -FilePath $exe -PassThru
 try {
@@ -27,8 +28,11 @@ try {
     }
     $favorites = $elements | Where-Object { $_.Current.Name -eq '我的收藏' -and $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' } | Select-Object -First 1
     $favorites.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-    Start-Sleep -Seconds 1
-    $after = @($window.FindAll($tree, $condition) | ForEach-Object { $_.Current.Name })
+    $deadline = (Get-Date).AddSeconds(12)
+    do {
+        Start-Sleep -Milliseconds 300
+        $after = @($window.FindAll($tree, $condition) | ForEach-Object { $_.Current.Name })
+    } while ($after -notcontains '登录后查看收藏夹' -and (Get-Date) -lt $deadline)
     if ($after -notcontains '登录后查看收藏夹') { throw 'The favorites view did not open' }
     Write-Host 'Desktop form and signed-out favorites view passed.'
 } finally {

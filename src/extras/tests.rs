@@ -103,6 +103,30 @@ fn no_overwrite_cancellation_and_resource_limits() {
 }
 
 #[test]
+fn repeated_parts_reuse_cover_and_keep_already_saved_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let api = Api::new(true).unwrap();
+    let cancel = AtomicBool::new(false);
+    let mut d = example();
+    d.cover_url = "synthetic-cover";
+    let mut batch = Batch {
+        cover: Some((d.cover_url.into(), ("png".into(), b"cached".to_vec()))),
+    };
+    let opts = Extras {
+        cover: true,
+        ..Default::default()
+    };
+    for part in ["one", "two"] {
+        let media = dir.path().join(format!("{part}.mp4"));
+        let result = batch.save(&api, None, &d, &opts, &media, &cancel);
+        assert!(result.warnings.is_empty());
+        assert_eq!(fs::read(media.with_extension("png")).unwrap(), b"cached");
+        let again = Batch::default().save(&api, None, &d, &opts, &media, &cancel);
+        assert!(again.paths.is_empty() && again.warnings.is_empty());
+    }
+}
+
+#[test]
 fn nfo_is_independent_of_network_errors() {
     let api = Api::new(true).unwrap();
     let mut d = example();
@@ -111,7 +135,7 @@ fn nfo_is_independent_of_network_errors() {
     let dir = tempfile::tempdir().unwrap();
     let media = dir.path().join("test.m4a");
     fs::write(&media, b"audio").unwrap();
-    let report = save(&api, None, &d, &opts, &media, &AtomicBool::new(false));
+    let report = Batch::default().save(&api, None, &d, &opts, &media, &AtomicBool::new(false));
     assert_eq!(report.paths, vec![media.with_extension("nfo")]);
     assert_eq!(report.warnings.len(), 1);
     assert!(!report.warnings[0].contains("secret"));
@@ -119,7 +143,7 @@ fn nfo_is_independent_of_network_errors() {
     let xml = fs::read_to_string(&report.paths[0]).unwrap();
     assert!(xml.contains("茶 &amp; &lt;海&gt; - P1"));
     assert!(xml.contains("<runtime>2</runtime>"));
-    let repeat = save(
+    let repeat = Batch::default().save(
         &api,
         None,
         &d,
@@ -144,7 +168,7 @@ fn public_cover_and_comments() {
     };
     let dir = tempfile::tempdir().unwrap();
     let media = dir.path().join("公开测试.mp4");
-    let result = save(
+    let result = Batch::default().save(
         &Api::new(false).unwrap(),
         None,
         &example(),

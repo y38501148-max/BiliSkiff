@@ -20,13 +20,14 @@ pub(super) struct Panel {
 }
 
 fn html() -> String {
-    let script = include_str!("../../ui/app.js");
+    // HTML parsers normalize CRLF before enforcing the inline script hash.
+    let script = include_str!("../../ui/app.js").replace("\r\n", "\n");
     let hash = STANDARD.encode(Sha256::digest(script.as_bytes()));
     include_str!("../../ui/index.html")
         .replace("<!--STYLE-->", include_str!("../../ui/style.css"))
         .replace("<!--ART-->", include_str!("../../ui/art.svg"))
         .replace("<!--LOGO-->", include_str!("../../ui/icon.svg"))
-        .replace("<!--SCRIPT-->", script)
+        .replace("<!--SCRIPT-->", &script)
         .replace("SCRIPT_HASH", &hash)
 }
 
@@ -196,7 +197,10 @@ mod tests {
     #[test]
     fn script_is_hashed() {
         let html = html();
-        assert!(html.contains("script-src 'sha256-"));
+        let (_, body) = html.split_once("<script>").unwrap();
+        let (script, _) = body.split_once("</script>").unwrap();
+        let hash = STANDARD.encode(Sha256::digest(script.replace("\r\n", "\n").as_bytes()));
+        assert!(html.contains(&format!("script-src 'sha256-{hash}'")));
         assert!(!html.contains("SCRIPT_HASH"));
     }
 }

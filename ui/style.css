@@ -260,6 +260,14 @@ hr {height:1px;margin:23px 0;border:0;background:var(--border)}
   #range .plain {padding:0 3px}
   .segment button {padding:0 11px}
 }
+@media(max-height:790px) {
+  .hero.ready {padding:14px 20px}
+  .hero.ready #preview {margin-top:12px}
+  .hero.ready + .options {margin-top:14px;padding-top:16px;padding-bottom:16px}
+  .hero.ready + .options .card-heading {margin-bottom:12px}
+  .hero.ready + .options .form-row {margin-top:10px}
+  .hero.ready ~ footer {margin-top:14px}
+}
 @media(max-height:700px) {
   :root {--height:37px}
   main {padding-top:19px;padding-bottom:22px}
@@ -271,5 +279,16 @@ hr {height:1px;margin:23px 0;border:0;background:var(--border)}
   .hero .art {top:-7px;width:200px}
   footer {margin-top:14px}
   hr {margin:15px 0}
+}
+@media(max-height:630px) {
+  main {padding-top:14px;padding-bottom:14px}
+  .hero.ready .cover {width:84px}
+  .hero.ready .meta p {margin:0}
+  .hero.ready {padding:11px 16px}
+  .hero.ready #range {margin-top:8px}
+  .hero.ready + .options {padding-top:11px;padding-bottom:11px;margin-top:10px}
+  .hero.ready + .options .form-row {margin-top:7px}
+  .hero.ready + .options .card-heading {margin-bottom:7px}
+  .hero.ready ~ footer {margin-top:10px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

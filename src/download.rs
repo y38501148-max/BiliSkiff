@@ -369,6 +369,7 @@ pub fn run(
         Plan::Episodes(_, pages) => pages.len(),
         Plan::Favorites(urls) => urls.len(),
     };
+    let mut sidecars = extras::Batch::default();
     run_batch(update.count, cancel, outcome, |i, outcome| {
         let current;
         let (c, page) = match &plan {
@@ -478,7 +479,7 @@ pub fn run(
                 page: e.page,
                 ep_id: e.ep_id,
             };
-            let files = extras::save(&api, session, &details, extras, &dest, cancel);
+            let files = sidecars.save(&api, session, &details, extras, &dest, cancel);
             outcome.extras.extend(files.paths);
             outcome.warnings.extend(files.warnings);
         }

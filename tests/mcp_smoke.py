@@ -76,6 +76,16 @@ def run(exe, auth, live):
                                           "arguments": {"url": "av23", "output": "../outside"}})
                 assert "error" in bad or bad["result"]["isError"]
                 assert call("list_downloads")["jobs"] == []
+                # This is rejected locally before any request for private data.
+                folder_job = call("start_download", url="ml123456")["job_id"]
+                for _ in range(50):
+                    state = call("get_download", job_id=folder_job)
+                    if state["status"] == "needs_login":
+                        break
+                    time.sleep(0.1)
+                assert state["status"] == "needs_login", state
+                assert not state["outcome"]["saved"]
+                assert call("control_download", job_id=folder_job, action="remove")["removed"]
                 if live:
                     videos = call("search", keyword="Blender")
                     assert videos["videos"][0]["url"] and not videos["authors"]
