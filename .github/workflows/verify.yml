@@ -7,6 +7,10 @@ on:
         description: Windows ZIP release asset ID
         required: true
         type: string
+      rust_tests:
+        description: Run the Rust suite in addition to packaged binary checks
+        type: boolean
+        default: true
       sha256:
         description: Expected SHA-256 of the Windows archive
         required: true
@@ -17,6 +21,10 @@ permissions:
 
 jobs:
   windows:
+    if: github.ref == 'refs/heads/main'
+    # GitHub limits unreleased draft assets to push-capable tokens.
+    permissions:
+      contents: write
     runs-on: windows-latest
     timeout-minutes: 25
     defaults:
@@ -46,7 +54,7 @@ jobs:
       - name: Check desktop startup and favorites navigation
         run: ./tests/windows-gui.ps1 -AppDirectory "$env:APP_ROOT"
       - name: Run Rust tests with Windows APIs
-        if: always()
+        if: always() && inputs.rust_tests
         run: |
           rustup show
           cargo test --locked --all-targets
