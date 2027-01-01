@@ -55,10 +55,55 @@ pub fn client_builder(ipv6_only: bool) -> ClientBuilder {
     }
 }
 
+/// Bilibili's public BFS cover hosts share the same path namespace.
+/// Only mirror an unsigned public image path, never credentials or media URLs.
+pub(crate) fn cover_sources(url: url::Url) -> Vec<url::Url> {
+    const HOSTS: [&str; 3] = ["i0.hdslb.com", "i1.hdslb.com", "i2.hdslb.com"];
+    let mut out = vec![url.clone()];
+    if url.scheme() == "https"
+        && url.path().starts_with("/bfs/")
+        && url.query().is_none()
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.port().is_none()
+        && url.domain().is_some_and(|host| HOSTS.contains(&host))
+    {
+        for host in HOSTS {
+            if Some(host) != url.domain() {
+                let mut next = url.clone();
+                if next.set_host(Some(host)).is_ok() {
+                    out.push(next)
+                }
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    #[test]
+    fn cover_fallback_keeps_exact_resource_on_https() {
+        let sources = cover_sources(
+            "https://i0.hdslb.com/bfs/archive/sample.jpg"
+                .parse()
+                .unwrap(),
+        );
+        assert_eq!(sources.len(), 3);
+        assert_eq!(
+            sources[1].as_str(),
+            "https://i1.hdslb.com/bfs/archive/sample.jpg"
+        );
+        for url in [
+            "https://i0.hdslb.com/bfs/aa?t=1",
+            "https://i0.hdslb.com/other/aa",
+            "https://x.hdslb.com/bfs/aa",
+        ] {
+            assert_eq!(cover_sources(url.parse().unwrap()).len(), 1)
+        }
+    }
     #[test]
     fn filter_address_families() {
         for ip in [

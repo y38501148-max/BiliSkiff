@@ -119,6 +119,18 @@ fn nfo_is_independent_of_network_errors() {
     let xml = fs::read_to_string(&report.paths[0]).unwrap();
     assert!(xml.contains("茶 &amp; &lt;海&gt; - P1"));
     assert!(xml.contains("<runtime>2</runtime>"));
+    let repeat = save(
+        &api,
+        None,
+        &d,
+        &Extras {
+            nfo: true,
+            ..Default::default()
+        },
+        &media,
+        &AtomicBool::new(false),
+    );
+    assert!(repeat.paths.is_empty() && repeat.warnings.is_empty());
     assert!(!xml.contains("secret"));
 }
 

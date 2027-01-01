@@ -53,6 +53,7 @@ type Result<T> = std::result::Result<T, &'static str>;
 type Sidecar = (String, Vec<u8>);
 const MIB: usize = 1024 * 1024;
 const TOO_LARGE: &str = "文件超过大小限制";
+const EXISTING: &str = "已保留同名文件";
 
 fn check(cancel: &AtomicBool) -> Result<()> {
     if cancel.load(Ordering::Relaxed) {
@@ -75,6 +76,7 @@ pub fn save(
         .and_then(|(ext, data)| publish(destination, &ext, &data, cancel))
     {
         Ok(path) => report.paths.push(path),
+        Err(EXISTING) => {}
         Err(msg) => report.warnings.push(format!("{label}保存失败，{msg}")),
     };
     if options.nfo {
@@ -161,8 +163,10 @@ fn publish(media: &Path, extension: &str, bytes: &[u8], cancel: &AtomicBool) -> 
         .map_err(|_| "写入磁盘失败")?;
     check(cancel)?;
     tmp.persist_noclobber(&path).map_err(|e| {
-        if e.error.kind() == std::io::ErrorKind::AlreadyExists {
-            "已保留已有的同名文件"
+        if e.error.kind() == std::io::ErrorKind::AlreadyExists
+            && std::fs::symlink_metadata(&path).is_ok_and(|m| m.is_file() && m.len() > 0)
+        {
+            EXISTING
         } else {
             "无法写入目标目录"
         }
@@ -274,7 +278,16 @@ impl Download<'_> {
     }
 
     fn cover(&self, raw: &str) -> Result<Sidecar> {
-        let bytes = self.get(cdn_url(raw, true)?, 16 * MIB)?;
+        let mut candidates = crate::network::cover_sources(cdn_url(raw, true)?)
+            .into_iter()
+            .peekable();
+        let bytes = loop {
+            let next = candidates.next().ok_or("没有可用封面地址")?;
+            match self.get(next, 16 * MIB) {
+                Err("网络连接失败") if candidates.peek().is_some() => continue,
+                result => break result?,
+            }
+        };
         let ext = if bytes.starts_with(&[0xff, 0xd8, 0xff]) && bytes.ends_with(&[0xff, 0xd9]) {
             "jpg"
         } else if bytes.starts_with(b"\x89PNG\r\n\x1a\n") && bytes.ends_with(b"IEND\xaeB`\x82") {

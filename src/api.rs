@@ -1,7 +1,7 @@
 use crate::{
     USER_AGENT,
     auth::Session,
-    catalog::{Catalog, Entry, parse_season, parse_video},
+    catalog::{Catalog, Entry, parse_season, parse_video, with_collection},
     link::{self, Link},
     network,
     streams::Streams,
@@ -177,7 +177,7 @@ impl Api {
                         _ => bail!("请使用原始播放页链接"),
                     }
                 }
-                parse_video(&data, page)
+                Ok(with_collection(&data, parse_video(&data, page)?))
             }
             Link::Episode(id) => {
                 let data = self.api_json(
@@ -202,6 +202,16 @@ impl Api {
 
     pub fn streams(&self, entry: &Entry, session: Option<&Session>) -> Result<Streams> {
         entry.access(session)?;
+        if let Some(page) = entry.source_page {
+            let data = self.api_json("x/web-interface/view", &[("bvid", &entry.bvid)], session)?;
+            let archive = parse_video(&data, page)?;
+            let current = &archive.entries[page - 1];
+            ensure!(
+                current.bvid == entry.bvid && current.cid == entry.cid,
+                "合集已更新，请重新解析"
+            );
+            current.access(session)?;
+        }
         let cid = entry.cid.to_string();
         let ep = entry.ep_id.map(|n| n.to_string()).unwrap_or_default();
         let (path, identifier) = if entry.ep_id.is_some() {
@@ -236,7 +246,15 @@ impl Api {
         let _ = url.set_scheme("https");
         url.set_query(None);
         url.set_fragment(None);
-        let response = self.request(self.client.get(url))?;
+        let mut candidates = network::cover_sources(url).into_iter().peekable();
+        let response = loop {
+            let next = candidates.next().context("没有可用封面地址")?;
+            match self.request(self.client.get(next).timeout(Duration::from_secs(5))) {
+                Ok(response) => break response,
+                Err(e) if e.is::<Backoff>() || candidates.peek().is_none() => return Err(e),
+                Err(_) => continue,
+            }
+        };
         let mime = match response
             .headers()
             .get("content-type")

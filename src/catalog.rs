@@ -10,6 +10,7 @@ pub struct Catalog {
     pub author: String,
     pub selected: usize,
     pub entries: Vec<Entry>,
+    pub collection: bool,
     #[serde(skip)]
     pub cover_url: String,
 }
@@ -21,6 +22,8 @@ pub struct Entry {
     pub bvid: String,
     pub cid: u64,
     pub ep_id: Option<u64>,
+    /// Original page within an archive when the displayed list is a UP collection.
+    pub source_page: Option<usize>,
     pub duration_ms: u64,
     pub badge: String,
     pub vip: bool,
@@ -45,7 +48,7 @@ impl Entry {
         if let Some(ep) = self.ep_id {
             format!("ep{ep}")
         } else {
-            format!("{}-P{}", self.bvid, self.page)
+            format!("{}-P{}", self.bvid, self.source_page.unwrap_or(self.page))
         }
     }
 }
@@ -99,6 +102,7 @@ pub fn parse_video(data: &Value, page: usize) -> Result<Catalog> {
                 bvid: bvid.clone(),
                 cid: id(&p["cid"])?,
                 ep_id: None,
+                source_page: None,
                 duration_ms: p["duration"].as_u64().unwrap_or(0).saturating_mul(1000),
                 badge: String::new(),
                 vip: false,
@@ -113,8 +117,101 @@ pub fn parse_video(data: &Value, page: usize) -> Result<Catalog> {
         author: text(&data["owner"]["name"]),
         selected: page,
         entries,
+        collection: false,
         cover_url,
     })
+}
+
+/// Keep a posted video's own multipart order when present. A single-part video
+/// can instead expose the collection in the exact section order shown by Bilibili.
+pub fn with_collection(data: &Value, original: Catalog) -> Catalog {
+    let season = &data["ugc_season"];
+    if original.entries.len() != 1
+        || season["is_pay_season"] == true
+        || season["is_pay_season"] == 1
+    {
+        return original;
+    }
+    let active = &original.entries[0];
+    let mut seen = BTreeSet::new();
+    let mut entries = Vec::new();
+    let mut selected = None;
+    for row in season["sections"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|s| s["episodes"].as_array().into_iter().flatten())
+    {
+        let bvid = text(&row["bvid"]);
+        let cid = row["cid"]
+            .as_u64()
+            .or_else(|| row["page"]["cid"].as_u64())
+            .unwrap_or_default();
+        if !valid_bv(&bvid) || cid == 0 || !seen.insert((bvid.clone(), cid)) {
+            continue;
+        }
+        let page = entries.len() + 1;
+        let archive = &row["arc"];
+        let is_current = active.bvid == bvid && active.cid == cid;
+        if is_current {
+            selected = Some(page)
+        }
+        let title = text(&row["title"]);
+        let source_page = row["page"]["page"]
+            .as_u64()
+            .and_then(|p| usize::try_from(p).ok())
+            .filter(|p| *p > 0)
+            .unwrap_or(1);
+        entries.push(Entry {
+            page,
+            bvid,
+            cid,
+            source_page: Some(source_page),
+            ep_id: None,
+            title: if title.is_empty() {
+                text(&archive["title"])
+            } else {
+                title
+            },
+            duration_ms: row["page"]["duration"]
+                .as_u64()
+                .filter(|n| *n > 0)
+                .or_else(|| archive["duration"].as_u64())
+                .unwrap_or(0)
+                .saturating_mul(1000),
+            cover_url: if is_current {
+                active.cover_url.clone()
+            } else {
+                text(&archive["pic"])
+            },
+            // A collection card's abbreviated rights field is not the individual
+            // archive's rights. Api::streams validates each full archive first.
+            restricted: (is_current && active.restricted)
+                || archive["rights"]["ugc_pay_preview"] == 1
+                || archive["state"].as_i64().is_some_and(|n| n < 0),
+            vip: false,
+            badge: String::new(),
+        });
+    }
+    let Some(selected) = selected else {
+        return original;
+    };
+    if entries.len() < 2 {
+        return original;
+    }
+    let title = text(&season["title"]);
+    Catalog {
+        title: if title.is_empty() {
+            original.title
+        } else {
+            title
+        },
+        author: original.author,
+        selected,
+        entries,
+        collection: true,
+        cover_url: original.cover_url,
+    }
 }
 
 pub fn parse_season(data: &Value, requested: Option<u64>) -> Result<Catalog> {
@@ -158,6 +255,7 @@ pub fn parse_season(data: &Value, requested: Option<u64>) -> Result<Catalog> {
                 bvid: text(&e["bvid"]),
                 cid: e["cid"].as_u64().unwrap_or(0),
                 ep_id: Some(id(&e["id"])?),
+                source_page: None,
                 duration_ms: e["duration"].as_u64().unwrap_or(0),
                 badge,
                 vip,
@@ -177,6 +275,7 @@ pub fn parse_season(data: &Value, requested: Option<u64>) -> Result<Catalog> {
         author: text(&data["up_info"]["uname"]),
         selected,
         entries,
+        collection: false,
         cover_url,
     })
 }
@@ -247,6 +346,29 @@ mod tests {
         assert!(c.entries[0].access(None).unwrap_err().is::<LoginNeeded>());
         assert!(!c.entries[2].access(None).unwrap_err().is::<LoginNeeded>());
     }
+    #[test]
+    fn collection_keeps_archive_page_identity_and_deduplicates_sections() {
+        let mut v = json!({"bvid":"BV1UT4y1Q7GV","title":"第二条","pages":[{"cid":72,"part":"第一段"}],
+        "ugc_season":{"title":"教程","sections":[
+            {"episodes":[{"bvid":"BV18f4y1k7D4","cid":55,"title":"第一条","page":{"page":3,"duration":3}}]},
+            {"episodes":[{"bvid":"BV1UT4y1Q7GV","cid":72,"title":"第二条"},{"bvid":"BV1UT4y1Q7GV","cid":72}]}
+        ]}});
+        let c = with_collection(&v, parse_video(&v, 1).unwrap());
+        assert!(c.collection);
+        assert_eq!(c.entries.len(), 2);
+        assert_eq!(c.selected, 2);
+        assert_eq!(c.entries[1].id(), "BV1UT4y1Q7GV-P1");
+        assert_eq!(c.entries[0].id(), "BV18f4y1k7D4-P3");
+        assert_eq!(c.entries[0].duration_ms, 3000);
+        v["pages"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({"cid":85,"part":"第二段"}));
+        let c = with_collection(&v, parse_video(&v, 2).unwrap());
+        assert!(!c.collection);
+        assert_eq!(c.entries[1].cid, 85);
+    }
+
     #[test]
     fn video_uses_correct_cid_and_duration() {
         let data = json!({"bvid":"BV1UT4y1Q7GV","pages":[{"cid":54,"duration":4},{"cid":77,"duration":72}]});

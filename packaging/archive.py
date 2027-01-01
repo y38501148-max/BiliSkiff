@@ -10,7 +10,7 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-WIN = "x86_64-pc-windows-gnu"
+WIN = "x86_64-pc-windows-msvc"
 ARM = "aarch64-apple-darwin"
 INTEL = "x86_64-apple-darwin"
 SDK_VERSION = "1.0.3800.47"

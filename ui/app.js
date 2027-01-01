@@ -205,7 +205,7 @@ function canQueue(){
 function submitLabel(){
   let text='开始下载';
   if(state.prepared)text=state.prepared;
-  if(state.selected.length>1)text='下载 '+state.selected.length+' 集';
+  if(state.selected.length>1)text='下载 '+state.selected.length+(state.preview?.catalog.collection?' 个视频':state.preview?.catalog.entries[0].ep_id?' 集':' P');
   if(state.preview?.needs_login)text='登录后下载';
   if(state.batch&&state.parsed.length){
     const n=state.parsed.filter(r=>r.data&&!r.data.notice).length;
@@ -289,10 +289,12 @@ function available(first,last){
 function renderSelection(){
   const c=state.preview.catalog;
   const n=c.entries.length, pages=state.selected;
-  const unit=c.entries[0].ep_id?'集':'P';
+  const unit=c.collection?'个视频':c.entries[0].ep_id?'集':'P';
   const continuous=pages.length&&pages.length===pages[pages.length-1]-pages[0]+1;
+  setText('range-current',c.collection?'仅当前视频':unit==='集'?'仅当前集':'仅当前 P');
+  document.querySelector('#range label').textContent=c.collection?'合集':unit==='集'?'集数':'分 P';
   const summary=pages.length?'已选 '+compactPages(pages)+' / '+n+' '+unit:'无可下载分集';
-  setText('tags',n===1?'':pages.length===1?c.entries[pages[0]-1].title:summary);
+  setText('tags',n===1?'':pages.length===1?'共 '+n+' '+unit+'  ·  '+c.entries[pages[0]-1].title:summary);
   $('tags').className='line-clamp';$('tags').title=$('tags').textContent;
   $('pages').hidden=n===1;
   setText('pages-label',state.series?'自选 ('+pages.length+')':'选集 '+pages.length+' / '+n);
@@ -301,9 +303,9 @@ function renderSelection(){
     for(const id of ['range-first','range-last']){
       const field=$(id);
       field.replaceChildren();
-      if(!continuous)field.add(new Option('自选',''));
+      if(!continuous){const custom=new Option('自选','');custom.disabled=true;field.add(custom);}
       for(const e of c.entries){
-        const text=unit==='集'?(e.title||'第 '+e.page+' 集'):'P'+e.page+'  '+e.title;
+        const text=c.collection?e.page+'  '+e.title:unit==='集'?(e.title||'第 '+e.page+' 集'):'P'+e.page+'  '+e.title;
         const o=new Option(text,String(e.page));
         o.disabled=e.restricted;
         o.title=text;

@@ -1,9 +1,9 @@
-param([Parameter(Mandatory)][string]$AppDirectory)
+param([Parameter(Mandatory)][string]$AppDirectory, [string]$AppName = 'BiliSkiff.exe')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 $env:BILISKIFF_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'BiliSkiff-gui-test'
-$exe = Join-Path $AppDirectory 'BiliSkiff.exe'
+$exe = Join-Path $AppDirectory $AppName
 $process = Start-Process -FilePath $exe -PassThru
 try {
     $deadline = (Get-Date).AddSeconds(60)

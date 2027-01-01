@@ -1,7 +1,6 @@
 """Build release binaries and remap local source locations in emitted diagnostics."""
 import os
 import pathlib
-import shutil
 import subprocess
 import sys
 
@@ -17,12 +16,9 @@ def build(target):
         pathlib.Path.home(): "/home/builder",
     }
     flags = [f"--remap-path-prefix={k}={v}" for k, v in mappings.items()]
-    if target == "x86_64-pc-windows-gnu":
-        env.setdefault("CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER", "x86_64-w64-mingw32-gcc")
-        if dlltool := shutil.which("llvm-dlltool"):
-            flags.append("-Cdlltool=" + dlltool)
-        flags += ["-Clink-arg=-static", "-Clink-arg=-Wl,--no-insert-timestamp"]
-    elif target.endswith("windows-msvc"):
+    if target.startswith("x86_64-pc-windows-") and (target != "x86_64-pc-windows-msvc" or sys.platform != "win32"):
+        raise SystemExit("Build Windows releases on a Windows host using x86_64-pc-windows-msvc")
+    if target.endswith("windows-msvc"):
         flags += ["-Ctarget-feature=+crt-static"]
     env["CARGO_ENCODED_RUSTFLAGS"] = "\x1f".join(flags)
     env["MACOSX_DEPLOYMENT_TARGET"] = "12.0"

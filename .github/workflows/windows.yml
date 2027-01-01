@@ -1,0 +1,42 @@
+name: Build Windows binaries
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build with the native MSVC runtime
+        shell: pwsh
+        run: |
+          rustup show
+          python -X utf8 packaging/compile.py x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+          $root = 'target\x86_64-pc-windows-msvc\release'
+          & "$root\biliskiff.exe" --version
+          if ($LASTEXITCODE -ne 0) { throw 'CLI failed to start' }
+          python -X utf8 tests/mcp_smoke.py "$root\biliskiff.exe" --window
+          if ($LASTEXITCODE -ne 0) { throw 'MCP smoke test failed' }
+          Get-FileHash "$root\biliskiff.exe","$root\biliskiff-gui.exe" | Format-List Hash,Path
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-msvc
+          retention-days: 1
+          if-no-files-found: error
+          path: |
+            target/x86_64-pc-windows-msvc/release/biliskiff.exe
+            target/x86_64-pc-windows-msvc/release/biliskiff-gui.exe
+      - name: Verify desktop startup and WebView2
+        shell: pwsh
+        run: |
+          $root = (Resolve-Path 'target\x86_64-pc-windows-msvc\release').Path
+          Copy-Item (Join-Path $root 'biliskiff-gui.exe') (Join-Path $root 'BiliSkiff-Desktop.exe')
+          ./tests/windows-gui.ps1 -AppDirectory $root -AppName 'BiliSkiff-Desktop.exe'
