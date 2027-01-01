@@ -1,0 +1,52 @@
+name: Verify Windows release
+
+on:
+  workflow_dispatch:
+    inputs:
+      asset:
+        description: Windows ZIP release asset ID
+        required: true
+        type: string
+      sha256:
+        description: Expected SHA-256 of the Windows archive
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify and extract the candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSET: ${{ inputs.asset }}
+          EXPECT: ${{ inputs.sha256 }}
+        run: |
+          if ($env:ASSET -notmatch '^\d+$' -or $env:EXPECT -notmatch '^[a-f0-9]{64}$') { throw 'Invalid inputs' }
+          $zip = Join-Path $env:RUNNER_TEMP 'candidate.zip'
+          $uri = "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/releases/assets/$env:ASSET"
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/octet-stream' }
+          Invoke-WebRequest -Headers $headers -Uri $uri -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $env:EXPECT) { throw 'Wrong archive digest' }
+          $dir = Join-Path $env:RUNNER_TEMP '验收 目录'
+          Expand-Archive -LiteralPath $zip -DestinationPath $dir
+          "APP_ROOT=$dir\BiliSkiff" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Test the shipped CLI, MCP, FFmpeg and FFprobe
+        run: python -X utf8 tests/release.py "$env:APP_ROOT"
+      - name: Check desktop startup and favorites navigation
+        run: ./tests/windows-gui.ps1 -AppDirectory "$env:APP_ROOT"
+      - name: Run Rust tests with Windows APIs
+        if: always()
+        run: |
+          rustup show
+          cargo test --locked --all-targets

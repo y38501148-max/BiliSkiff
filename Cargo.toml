@@ -1,0 +1,65 @@
+[package]
+name = "biliskiff"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Bilibili video downloads for desktop, CLI and MCP"
+repository = "https://github.com/y38501148-max/BiliSkiff"
+publish = false
+default-run = "biliskiff"
+autobins = false
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "biliskiff"
+path = "src/main.rs"
+
+[[bin]]
+name = "biliskiff-gui"
+path = "src/gui_main.rs"
+
+[dependencies]
+anyhow = "1"
+sha2 = "0.10"
+flate2 = "1"
+base64 = "0.22"
+qrcode = { version = "0.14", default-features = false }
+clap = { version = "4.6", features = ["derive"] }
+ctrlc = "3.5"
+dirs = "6"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls", "json"] }
+rpassword = "8"
+rmcp = { version = "3.17", default-features = false, features = ["server", "macros", "transport-io"] }
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "macros", "time", "io-std", "net"] }
+url = "2"
+zeroize = "1"
+
+[target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
+tao = { version = "0.38", default-features = false, features = ["rwh_06"] }
+arboard = { version = "3.7", default-features = false }
+wry = { version = "0.58", default-features = false }
+rfd = { version = "0.18", default-features = false }
+
+[profile.release]
+strip = "symbols"
+lto = "thin"
+codegen-units = 8
+
+[profile.dev]
+debug = 0
+
+[target.'cfg(target_os = "macos")'.dependencies]
+muda = { version = "0.22", default-features = false }
+ring = "0.17.14"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+
+[build-dependencies]
+embed-resource = "3"

@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-SCRIPT_HASH'; base-uri 'none'; form-action 'none'">
+<title>BiliSkiff</title>
+<style><!--STYLE--></style>
+</head>
+<body class="loading">
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+ <symbol id="i-plus" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8m-4-4h8"/></symbol>
+ <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 16v2a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3v-2"/></symbol>
+ <symbol id="i-done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+ <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 7-6h2a7 7 0 0 1 7 6v1"/></symbol>
+ <symbol id="i-settings" viewBox="0 0 24 24"><path d="M10 3 9 5.3l-2 .9-2.5-.3L2.5 9 4 11v2l-1.5 2 2 3.2L7 18l2 1 1 2h4l1-2 2-1 2.5.2 2-3.2-1.5-2v-2l1.5-2-2-3.1-2.5.3-2-.9L14 3Z"/><circle cx="12" cy="12" r="3.2"/></symbol>
+ <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.2.5l3-3a5 5 0 0 0-7-7L11 5.7M14 11a5 5 0 0 0-7.2-.5l-3 3a5 5 0 0 0 7 7l2.2-2.2"/></symbol>
+ <symbol id="i-paste" viewBox="0 0 24 24"><rect x="8.5" y="3" width="7" height="4" rx="1.5"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M8.5 12h7M8.5 16H14"/></symbol>
+ <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+ <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+ <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+ <symbol id="i-video" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 9 5 3-5 3Z"/></symbol>
+ <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.5V6l11-2v11.5M9 10l11-2"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5"/></symbol>
+ <symbol id="i-muted" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM16 10l5 5m0-5-5 5"/></symbol>
+ <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18"/></symbol>
+ <symbol id="i-tune" viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></symbol>
+ <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+ <symbol id="i-rows" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></symbol>
+ <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.8 2.9 5.9 6.7 1-4.8 4.7 1.1 6.6-5.9-3.1L6.1 21l1.1-6.6-4.8-4.7 6.7-1Z"/></symbol>
+ <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4.3 2l-1.8 1.6v1M12 17v.1"/></symbol>
+ <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+ <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 3 8 3v6q0 6-8 10-8-4-8-10V6Z"/><path d="m9 12 2 2 4-5"/></symbol>
+ <symbol id="i-login" viewBox="0 0 24 24"><path d="M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5M3 12h12m-5-5 5 5-5 5"/></symbol>
+</defs>
+</svg>
+
+<div id="shell">
+<aside>
+  <div class="brand"><!--LOGO-->BiliSkiff</div>
+  <nav aria-label="下载管理">
+    <button class="nav active" data-page="create"><i data-icon="plus"></i>新建下载</button>
+    <button class="nav" data-page="favorites"><i data-icon="star"></i>我的收藏</button>
+    <button class="nav" data-page="queue"><i data-icon="download"></i>下载队列<span id="queue-count" class="count" hidden></span></button>
+    <button class="nav" data-page="finished"><i data-icon="done"></i>已完成<span id="finished-count" class="count" hidden></span></button>
+  </nav>
+  <div class="grow"></div>
+  <button class="nav" data-page="prefs"><i data-icon="settings"></i>偏好设置</button>
+  <button class="nav" id="help"><i data-icon="help"></i>使用帮助</button>
+  <div class="side-line"></div>
+  <button id="account">
+    <span class="avatar"><i data-icon="user"></i></span>
+    <b id="identity">登录 B 站</b>
+    <i data-icon="right"></i>
+  </button>
+</aside>
+<main>
+<section id="create">
+  <header><h1>新建下载</h1><button class="plain" id="return-results" hidden>返回结果</button></header>
+  <div class="hero">
+    <div class="hero-text">
+      <h2 id="link-title">链接或关键词</h2>
+      <div class="art"><!--ART--></div>
+    </div>
+    <div class="entry">
+      <div class="address">
+        <i data-icon="link"></i>
+        <textarea id="url" aria-label="视频链接、视频名或 UP 主" spellcheck="false" autocomplete="off" rows="1" maxlength="409600" placeholder="粘贴一个或多个链接，或搜索视频、UP 主"></textarea>
+        <button id="reset-url" class="icon-btn" aria-label="清空链接" title="清空链接" hidden><i data-icon="close"></i></button>
+        <button id="paste" class="plain"><i data-icon="paste"></i>粘贴</button>
+      </div>
+      <button id="parse" class="primary"><span id="parse-label">搜索</span><i data-icon="arrow"></i></button>
+    </div>
+    <div id="bad-url" class="error" role="alert" hidden></div>
+    <div id="preview" hidden>
+      <div class="cover"><i data-icon="video"></i><img alt="" id="poster" hidden><span id="duration"></span></div>
+      <div class="meta grow"><h3 id="video-title"></h3><p id="author"></p><div id="tags"></div></div>
+      <button id="pages" class="ghost"><i data-icon="rows"></i><span id="pages-label">选择分集</span></button>
+    </div>
+    <div id="range" hidden>
+      <label for="range-first">集数</label>
+      <div class="select"><select id="range-first" aria-label="起始集"></select><i data-icon="down"></i></div>
+      <span>至</span>
+      <div class="select"><select id="range-last" aria-label="结束集"></select><i data-icon="down"></i></div>
+      <button class="plain" id="range-all">全选</button>
+      <button class="plain" id="range-current">仅当前集</button>
+    </div>
+    <div id="batch-preview" hidden></div>
+    <div class="notice" id="notice" hidden><span id="notice-text"></span><button class="plain" id="signin">去登录</button></div>
+  </div>
+  <div class="card options" id="options">
+    <div class="card-heading">
+      <h2>下载选项</h2>
+      <button class="plain" id="advanced"><i data-icon="tune"></i>高级设置</button>
+    </div>
+    <div class="form-row"><span class="field">下载内容</span>
+      <div id="mode" class="modes">
+        <button class="active" data-mode="video"><i data-icon="video"></i>音视频</button>
+        <button data-mode="audio"><i data-icon="music"></i>仅音频</button>
+        <button data-mode="silent"><i data-icon="muted"></i>仅视频</button>
+      </div>
+    </div>
+    <div class="form-row">
+      <label class="field" for="quality" id="quality-label">视频画质</label>
+      <div class="mix">
+        <div class="select"><select id="quality"></select><i data-icon="down"></i></div>
+        <label for="codec" id="codec-label">视频编码</label>
+        <div class="select" id="codec-box"><select id="codec"><option value="auto">自动选择</option><option value="avc">H.264 / AVC</option><option value="hevc">H.265 / HEVC</option></select><i data-icon="down"></i></div>
+      </div>
+    </div>
+    <div class="form-row">
+      <span class="field">附加文件</span>
+      <div class="checks">
+        <label><input id="opt-cover" type="checkbox">封面</label>
+        <label><input id="opt-sub" type="checkbox">字幕</label>
+        <label><input id="opt-dm" type="checkbox">弹幕 XML</label>
+        <label><input id="opt-nfo" type="checkbox">NFO 元数据</label>
+      </div>
+    </div>
+    <div class="form-row" id="sub-fields" hidden>
+      <label class="field" for="subtype">字幕格式</label>
+      <div class="mix">
+        <div class="select"><select id="subtype"><option value="srt">SRT</option><option value="ass">ASS</option><option value="txt">TXT</option><option value="json">JSON</option></select><i data-icon="down"></i></div>
+        <label for="language">字幕语言</label><input class="text" id="language" autocomplete="off" placeholder="自动，优先中文" maxlength="36">
+      </div>
+    </div>
+    <div class="form-row path"><label class="field" for="output">保存位置</label>
+      <div class="address"><i data-icon="folder"></i><input id="output" spellcheck="false" autocomplete="off"></div>
+      <button class="ghost folder" data-for="output">浏览</button>
+    </div>
+  </div>
+  <footer id="start-bar">
+    <div class="network">
+      <label class="switch"><input id="ipv6" type="checkbox"><span></span>仅 IPv6</label>
+      <span class="divider"></span>
+      <button class="subtle" id="speed"></button>
+    </div>
+    <button id="submit" class="primary"><i data-icon="download"></i><span id="submit-label">开始下载</span></button>
+  </footer>
+</section>
+
+<section id="library" hidden>
+  <header>
+    <h1 id="library-title">我的收藏</h1>
+    <div class="tools">
+      <button class="plain" id="library-back" hidden>返回</button>
+      <button class="ghost" id="refresh-library" hidden>刷新</button>
+      <button class="primary" id="folder-download" hidden><i data-icon="download"></i>整夹下载</button>
+    </div>
+  </header>
+  <div class="tools" id="search-tools">
+    <div class="address"><i data-icon="search"></i><input id="search-word" type="search" placeholder="输入视频名或 UP 主名" aria-label="搜索 B 站" maxlength="100"></div>
+    <button id="search-go" class="primary">搜索</button>
+    <div class="segment">
+      <button data-source="videos">视频</button>
+      <button data-source="authors">UP 主</button>
+    </div>
+  </div>
+  <div id="favorites-login" class="card blank" hidden>
+    <i data-icon="star"></i><h2>登录后查看收藏夹</h2>
+    <button id="favorites-signin" class="primary"><i data-icon="login"></i>登录 B 站</button>
+  </div>
+  <div class="card collection" id="library-card" hidden>
+    <div id="library-toolbar" class="tools">
+      <label id="check-label"><input type="checkbox" id="check-page">本页全选</label>
+      <span id="library-count" class="grow"></span>
+      <button id="clear-selection" class="plain">清空</button>
+      <button id="library-choose" class="primary">下载所选</button>
+    </div>
+    <div id="library-list"></div>
+    <div id="pagination" class="tools" hidden>
+      <button id="previous-page" class="ghost">上一页</button>
+      <span id="page-number"></span>
+      <button id="next-page" class="ghost">下一页</button>
+    </div>
+  </div>
+</section>
+
+<section id="tasks" hidden>
+  <header><h1 id="task-title">下载队列</h1><button class="primary" id="new"><i data-icon="plus"></i>新建下载</button></header>
+  <div class="tools">
+    <div class="address"><i data-icon="search"></i><input id="search" placeholder="搜索标题或文件名" aria-label="搜索任务" type="search"></div>
+    <button id="pause-all" class="ghost">全部暂停</button>
+    <button id="resume-all" class="ghost">全部继续</button>
+    <button id="clear-list" class="ghost">清除记录</button>
+  </div>
+  <div id="job-list"></div>
+  <div id="empty" class="card blank"><i data-icon="download"></i><h2 id="empty-title">队列为空</h2></div>
+</section>
+
+<section id="prefs" hidden>
+  <header><h1>偏好设置</h1><button class="ghost" id="back">返回</button></header>
+  <div class="card preferences">
+    <h2>下载</h2>
+    <div class="form-row path">
+      <label class="field" for="pref-dir">默认目录</label><div class="address"><i data-icon="folder"></i><input id="pref-dir" spellcheck="false"></div>
+      <button class="ghost folder" data-for="pref-dir">浏览</button>
+    </div>
+    <div class="form-row"><label class="field" for="pattern">命名模板</label><input class="text grow" id="pattern" spellcheck="false"></div>
+    <div id="tokens" class="hint"></div>
+    <div class="form-row"><label class="field" for="pref-codec">视频编码</label>
+      <div class="mix">
+        <div class="select"><select id="pref-codec"><option value="auto">自动选择</option><option value="avc">H.264 / AVC</option><option value="hevc">H.265 / HEVC</option></select><i data-icon="down"></i></div>
+        <label for="pref-audio">音质</label>
+        <div class="select"><select id="pref-audio"><option value="auto">跟随画质</option><option value="best">最高可用</option><option value="lowest">最低可用</option></select><i data-icon="down"></i></div>
+      </div>
+    </div>
+    <hr><h2>网络与界面</h2>
+    <div class="form-row"><label class="field" for="threads">分片线程</label>
+      <div class="mix">
+        <div class="select"><select id="threads"></select><i data-icon="down"></i></div>
+        <label for="limit">限速 (KiB/s)</label><input class="text" type="number" id="limit" min="0" max="1048576" placeholder="不限速" title="0 为不限速">
+      </div>
+    </div>
+    <div class="form-row"><label class="field" for="pref-ipv6">仅 IPv6</label>
+      <label class="switch"><input type="checkbox" id="pref-ipv6"><span></span>直连</label>
+    </div>
+    <div class="form-row"><label class="field" for="theme">外观</label><div class="select grow"><select id="theme"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select><i data-icon="down"></i></div></div>
+  </div>
+  <footer><button id="defaults" class="subtle">恢复默认值</button><button id="save" class="primary">保存设置</button></footer>
+</section>
+</main>
+</div>
+
+<div id="overlay" hidden>
+  <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+    <div class="card-heading"><h2 id="dialog-title"></h2><button id="dismiss" class="icon-btn" aria-label="关闭"><i data-icon="close"></i></button></div>
+    <div id="login-box" hidden>
+      <div id="methods" class="segment"><button data-method="qr">扫码</button><button data-method="browser">网页登录</button><button data-method="manual">手动输入</button></div>
+      <div id="qr-box">
+        <div id="qr-area"><canvas width="264" height="264" aria-label="B 站登录二维码" hidden></canvas><span id="qr-note">正在获取二维码…</span></div>
+        <p id="scan-tip">用哔哩哔哩 App 扫码</p>
+        <button class="plain" id="refresh">刷新二维码</button>
+      </div>
+      <div id="browser-box" hidden>
+        <button class="primary full" id="open-browser"><i data-icon="login"></i>打开 B 站登录页</button>
+      </div>
+      <div id="manual-box" hidden>
+        <label for="secret">SESSDATA</label>
+        <input id="secret" type="password" class="text" autocomplete="off" spellcheck="false" maxlength="2060" placeholder="粘贴 SESSDATA 的值">
+        <button id="auth-ok" class="primary full">验证并使用</button>
+      </div>
+      <div class="error" id="login-error" role="alert" hidden></div>
+      <label id="remember-row" class="remember"><input id="remember" type="checkbox" checked>记住登录</label>
+      <div class="security"><i data-icon="shield"></i><span id="security"></span></div>
+    </div>
+    <div id="account-box" hidden><button id="logout" class="ghost">退出登录</button></div>
+    <div id="parts-box" hidden>
+      <div class="tools"><div class="address"><i data-icon="search"></i><input id="find-page" type="search" aria-label="筛选分集" placeholder="搜索标题或序号"></div><button class="plain" id="select-all">全选</button><button class="plain" id="invert">反选</button></div>
+      <div class="tools" id="part-range">
+        <label for="part-first">从</label><input id="part-first" class="text" type="number" min="1" aria-label="区间起点">
+        <label for="part-last">到</label><input id="part-last" class="text" type="number" min="1" aria-label="区间终点">
+        <button class="ghost" id="select-range">选中区间</button>
+        <button class="plain" id="clear-parts">清空</button>
+      </div>
+      <div id="part-list"></div><footer><span id="part-count"></span><button class="primary" id="apply-pages">确定</button></footer>
+    </div>
+    <div id="help-box" hidden>
+      <dl>
+        <dt>解析</dt><dd>回车键</dd>
+        <dt>输入多个链接</dt><dd>Shift + 回车键换行</dd>
+        <dt>续传</dt><dd>使用相同的链接、画质和目录重新下载。</dd>
+        <dt>仅 IPv6</dt><dd>直连，关闭代理和 IPv4 回退。</dd>
+        <dt>限速</dt><dd>填 0 取消限速。</dd>
+      </dl>
+      <p id="version"></p>
+    </div>
+  </section>
+</div>
+<div id="toast" role="status" hidden></div>
+<script><!--SCRIPT--></script>
+</body>
+</html>
